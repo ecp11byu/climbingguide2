@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethan's Climbing Grade Converter &amp; Session Tracker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f3;
+            color: #1e293b;
+            margin: 0;
+            padding: 24px;
+        }
+        .app-wrapper {
+            max-width: 780px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 28px;
+            border-radius: 10px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        .top-links {
+            margin-bottom: 18px;
+            font-size: 0.95rem;
+        }
+        .top-links a {
+            color: #0f766e;
+            text-decoration: none;
+            font-weight: 600;
+            margin-right: 16px;
+        }
+        .top-links a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            margin: 0 0 8px 0;
+            color: #0f766e;
+        }
+        .subtitle {
+            margin: 0 0 24px 0;
+            color: #475569;
+        }
+        .panel {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: #0f172a;
+        }
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        select, input[type="text"], button {
+            padding: 10px 14px;
+            font-size: 1rem;
+            border-radius: 6px;
+            border: 1px solid #94a3b8;
+        }
+        button {
+            background-color: #0f766e;
+            color: #ffffff;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #115e59;
+        }
+        button.secondary {
+            background-color: #64748b;
+        }
+        button.secondary:hover {
+            background-color: #475569;
+        }
+        .conversion-result {
+            margin-top: 16px;
+            padding: 14px;
+            background: #ecfdf5;
+            border-left: 4px solid #0f766e;
+            border-radius: 4px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 14px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0f766e;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #475569;
+        }
+        ul.log-list {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0 0;
+        }
+        ul.log-list li {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <div class="top-links">
+            <a href="scratch.html">Back to Ethan's Rock Climbing Guide</a>
+            <a href="index.html">Professional Résumé</a>
+        </div>
+
+        <h1>Climbing Grade Converter &amp; Session Tracker</h1>
+        <p class="subtitle">Convert bouldering and sport grades across systems and log your sends for the session.</p>
+
+        <!-- Grade Converter -->
+        <div class="panel">
+            <h2>1. Grade Converter</h2>
+            <div class="row">
+                <label for="gradeSelect">Select V-Scale Grade:</label>
+                <select id="gradeSelect" onchange="updateConversion()"></select>
+            </div>
+            <div class="conversion-result" id="conversionOutput"></div>
+        </div>
+
+        <!-- Session Tracker -->
+        <div class="panel">
+            <h2>2. Session Send Tracker</h2>
+            <div class="row">
+                <select id="sendGradeSelect"></select>
+                <input type="text" id="climbNameInput" placeholder="Climb name or note (optional)">
+                <button type="button" onclick="addClimb()">Log Send</button>
+                <button type="button" class="secondary" onclick="clearSession()">Reset</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalSends">0</div>
+                    <div class="stat-label">Total Sends</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPoints">0</div>
+                    <div class="stat-label">Session Points</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgGrade">V0</div>
+                    <div class="stat-label">Average V-Grade</div>
+                </div>
+            </div>
+
+            <ul class="log-list" id="sendLog"></ul>
+        </div>
+    </div>
+
+    <script>
+        const grades = [
+            { v: "V0", font: "4", yds: "5.10a", points: 100, index: 0 },
+            { v: "V1", font: "5", yds: "5.10c", points: 200, index: 1 },
+            { v: "V2", font: "5+", yds: "5.11a", points: 300, index: 2 },
+            { v: "V3", font: "6A", yds: "5.11c", points: 450, index: 3 },
+            { v: "V4", font: "6B", yds: "5.12a", points: 600, index: 4 },
+            { v: "V5", font: "6C", yds: "5.12b", points: 800, index: 5 },
+            { v: "V6", font: "7A", yds: "5.12d", points: 1050, index: 6 },
+            { v: "V7", font: "7A+", yds: "5.13a", points: 1350, index: 7 },
+            { v: "V8", font: "7B", yds: "5.13b", points: 1700, index: 8 }
+        ];
+
+        let loggedClimbs = [];
+
+        function populateDropdowns() {
+            const gradeSelect = document.getElementById("gradeSelect");
+            const sendSelect = document.getElementById("sendGradeSelect");
+
+            grades.forEach((g, i) => {
+                const opt1 = document.createElement("option");
+                opt1.value = i;
+                opt1.textContent = g.v;
+                gradeSelect.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = i;
+                opt2.textContent = `${g.v} (${g.points} pts)`;
+                sendSelect.appendChild(opt2);
+            });
+
+            gradeSelect.value = 3;
+            sendSelect.value = 2;
+            updateConversion();
+            renderSession();
+        }
+
+        function updateConversion() {
+            const idx = parseInt(document.getElementById("gradeSelect").value, 10);
+            const g = grades[idx];
+            document.getElementById("conversionOutput").innerHTML =
+                `<strong>${g.v}</strong> equals <strong>Fontainebleau ${g.font}</strong> and roughly compares to <strong>YDS ${g.yds}</strong> (${g.points} session points).`;
+        }
+
+        function addClimb() {
+            const idx = parseInt(document.getElementById("sendGradeSelect").value, 10);
+            const note = document.getElementById("climbNameInput").value.trim() || "Gym / Crag Send";
+            loggedClimbs.push({ gradeObj: grades[idx], note });
+            document.getElementById("climbNameInput").value = "";
+            renderSession();
+        }
+
+        function clearSession() {
+            loggedClimbs = [];
+            renderSession();
+        }
+
+        function renderSession() {
+            const listEl = document.getElementById("sendLog");
+            listEl.innerHTML = "";
+
+            let pointsSum = 0;
+            let indexSum = 0;
+
+            loggedClimbs.forEach((item, i) => {
+                pointsSum += item.gradeObj.points;
+                indexSum += item.gradeObj.index;
+
+                const li = document.createElement("li");
+                li.innerHTML = `<span><strong>${item.gradeObj.v}</strong> — ${item.note}</span><span>+${item.gradeObj.points} pts (#${i + 1})</span>`;
+                listEl.appendChild(li);
+            });
+
+            document.getElementById("totalSends").textContent = loggedClimbs.length;
+            document.getElementById("totalPoints").textContent = pointsSum;
+
+            if (loggedClimbs.length > 0) {
+                const avgIdx = Math.round(indexSum / loggedClimbs.length);
+                document.getElementById("avgGrade").textContent = grades[avgIdx].v;
+            } else {
+                document.getElementById("avgGrade").textContent = "V0";
+            }
+        }
+
+        populateDropdowns();
+    </script>
+</body>
+</html>
